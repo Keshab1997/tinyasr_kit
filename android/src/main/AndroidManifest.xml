@@ -1,0 +1,4 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- RECORD_AUDIO stays with the host app: the plugin never touches the microphone itself;
+         it only recognizes PCM the app hands it. -->
+</manifest>

@@ -1,0 +1,22 @@
+[package]
+name = "tinyasr_kit_native"
+version = "0.1.0"
+edition = "2021"
+license = "Apache-2.0"
+description = "Android/iOS cdylib wrapper around tinyasr's C API (git dependency, pinned)"
+
+[lib]
+# Android builds load this with System.loadLibrary; dart:ffi looks up symbols here.
+crate-type = ["cdylib"]
+path = "src/lib.rs"
+
+[dependencies]
+# Pinned upstream (dkaraush/tinyasr). Bump deliberately; the model files' `version`
+# rule in INTEGRATION.md is tied to tinyasr_version().
+tinyasr = { git = "https://github.com/dkaraush/tinyasr", rev = "82df8aaa266baacd80f54f80459028dd24e55b31", features = ["c-api"] }
+
+[profile.release]
+opt-level = 3
+lto = "fat"
+codegen-units = 1
+panic = "abort"
