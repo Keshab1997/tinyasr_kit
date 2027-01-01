@@ -65,7 +65,24 @@ jobs:
             [ -x "$clang" ] || { echo "::error::missing $clang"; ls "$bin"; exit 1; }
             export "CARGO_TARGET_${var}_LINKER=$clang"
             export "AR_${var}=$bin/llvm-ar"
+            # tinyasr's ARM kernels are written against NEON intrinsics; armv7 needs +neon explicitly.
+            if [ "$triple" = "armv7-linux-androideabi" ]; then export "CARGO_TARGET_${var}_RUSTFLAGS=-C target-feature=+neon"; fi
             echo "== $triple with $clang"
             cargo build --release --target "$triple" --manifest-path native/tinyasr_kit_native/Cargo.toml
           done
-          ls -la native/tinyasr_kit_native/target/*/release/libtinyasr_kit_native.so
+          for triple in aarch64-linux-android armv7-linux-androideabi x86_64-linux-android; do
+            case "$triple" in
+              aarch64-linux-android) abi=arm64-v8a ;;
+              armv7-linux-androideabi) abi=armeabi-v7a ;;
+              x86_64-linux-android) abi=x86_64 ;;
+            esac
+            mkdir -p "$GITHUB_WORKSPACE/artifacts/$abi"
+            cp "native/tinyasr_kit_native/target/$triple/release/libtinyasr_kit_native.so" "$GITHUB_WORKSPACE/artifacts/$abi/"
+          done
+          ls -la artifacts/*/
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: tinyasr_kit_native-so
+          path: artifacts/
+          if-no-files-found: error

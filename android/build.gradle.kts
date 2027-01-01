@@ -129,10 +129,15 @@ val cargoTask = tasks.register("buildTinyasrKitNative") {
             }
 
             logger.lifecycle("tinyasr_kit: cargo build --target $triple (ABI $abi)")
-            val env = mapOf(
-                "CARGO_TARGET_${triple.uppercase().replace('-', '_')}_LINKER" to clang.absolutePath,
-                "CC_${triple.replace('-', '_')}" to clang.absolutePath,
-            )
+            val varName = triple.uppercase().replace('-', '_')
+            val env = buildMap {
+                put("CARGO_TARGET_${varName}_LINKER", clang.absolutePath)
+                put("CC_${triple.replace('-', '_')}", clang.absolutePath)
+                if (triple == "armv7-linux-androideabi") {
+                    // tinyasr's ARM kernels use NEON intrinsics; armv7 needs +neon explicitly.
+                    put("CARGO_TARGET_${varName}_RUSTFLAGS", "-C target-feature=+neon")
+                }
+            }
             val execResult = exec {
                 workingDir = nativeDir
                 commandLine(
