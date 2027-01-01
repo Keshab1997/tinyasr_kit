@@ -51,6 +51,16 @@ fun findNdkDir(): File? {
     return legacy.takeIf { it.isDirectory }
 }
 
+fun findRustup(): File? {
+    val home = System.getProperty("user.home")
+    val path = System.getenv("PATH")?.split(File.pathSeparator) ?: emptyList()
+    for (dir in path + listOf("$home/.cargo/bin", "/usr/local/cargo/bin")) {
+        val candidate = File(dir, "rustup")
+        if (candidate.isFile && candidate.canExecute()) return candidate
+    }
+    return null
+}
+
 fun findCargo(): File? {
     val path = System.getenv("PATH")?.split(File.pathSeparator) ?: emptyList()
     val home = System.getProperty("user.home")
@@ -103,10 +113,20 @@ val cargoTask = tasks.register("buildTinyasrKitNative") {
             ?: throw GradleException("tinyasr_kit: unexpected NDK layout under $toolchain")
         val bin = hostDir.resolve("bin")
 
+        val rustup = findRustup()
         for (abi in missingPrebuilt) {
             val triple = abisToRustTargets.getValue(abi)
             val clang = bin.resolve("${triple}${ndkApi}-clang")
             check(clang.isFile) { "tinyasr_kit: missing NDK clang for $triple at $clang" }
+
+            // rustup target must exist before cargo can build for the ABI.
+            if (rustup != null) {
+                logger.lifecycle("tinyasr_kit: rustup target add $triple")
+                exec {
+                    commandLine(rustup.absolutePath, "target", "add", triple)
+                    isIgnoreExitValue = false
+                }
+            }
 
             logger.lifecycle("tinyasr_kit: cargo build --target $triple (ABI $abi)")
             val env = mapOf(
