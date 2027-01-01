@@ -226,6 +226,27 @@ class ModelManager {
     return ensure(entry, libraryVersion);
   }
 
+  /// Deletes the speech pack resolved for [code] (e.g. `en-ru-uk.tzf`, shared by
+  /// all languages of that pack) from disk and state. The silero-vad helper is
+  /// kept. Returns bytes freed.
+  Future<int> uninstall(String code, {required int libraryVersion}) async {
+    final resolved = (await manifest()).resolve(libraryVersion);
+    final entry = resolved[ModelsManifest.normalizeCode(code)];
+    if (entry == null) return 0;
+    final state = await _readState();
+    var freed = 0;
+    final current = state.remove(entry.model);
+    if (current != null) {
+      final file = File(current.path);
+      if (await file.exists()) {
+        freed += await file.length();
+        await file.delete();
+      }
+    }
+    await _writeState(state);
+    return freed;
+  }
+
   /// Deletes files no resolved code uses anymore. Returns bytes freed.
   Future<int> prune(int libraryVersion) async {
     final resolved = (await manifest()).resolve(libraryVersion);
