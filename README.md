@@ -11,10 +11,7 @@ On-device, **offline** speech recognition for Flutter — 75 languages, ~30–38
 
 ```yaml
 dependencies:
-  tinyasr_kit:
-    git:
-      url: https://github.com/Keshab1997/tinyasr_kit.git
-      ref: main
+  tinyasr_kit: ^0.1.0
 ```
 
 The app must request `RECORD_AUDIO` itself — the plugin never touches the microphone. Audio into the API is **mono, 16 kHz, float in [−1, 1]**.

@@ -5,7 +5,12 @@ homepage: https://github.com/Keshab1997/tinyasr_kit
 repository: https://github.com/Keshab1997/tinyasr_kit
 issue_tracker: https://github.com/Keshab1997/tinyasr_kit/issues
 license: Apache-2.0
-publish_to: none
+topics:
+  - speech-recognition
+  - stt
+  - on-device
+  - offline
+  - ffi
 
 environment:
   sdk: ^3.5.0

@@ -2,7 +2,7 @@
 /// backed by [tinyasr](https://github.com/dkaraush/tinyasr) (Rust, C API).
 ///
 /// Setup:
-/// 1. Add the dependency (git) and run `flutter pub get`. The Android build
+/// 1. Add `tinyasr_kit` to pubspec.yaml and run `flutter pub get`. The Android build
 ///    compiles the Rust wrapper automatically when cargo + NDK are available
 ///    (they are on GitHub runners), or uses prebuilt .so files from
 ///    `android/src/main/jniLibs/<abi>/`.
