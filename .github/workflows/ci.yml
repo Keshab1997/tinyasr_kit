@@ -1,0 +1,53 @@
+name: CI
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths-ignore:
+      - '**.md'
+
+jobs:
+  flutter:
+    name: Flutter analyze + test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+
+      - run: flutter pub get
+      - run: flutter analyze
+      - run: flutter test
+
+  android-native:
+    name: Rust -> Android cross-compile (all ABIs)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      # ubuntu-latest ships Rust + the Android NDK (ANDROID_NDK_LATEST_HOME).
+      - name: Install Rust Android targets
+        run: rustup target add aarch64-linux-android armv7-linux-androideabi x86_64-linux-android
+
+      - name: cargo build per ABI
+        run: |
+          set -euo pipefail
+          ndk="${ANDROID_NDK_LATEST_HOME:-$ANDROID_NDK_ROOT}"
+          echo "NDK: $ndk"
+          bin="$ndk/toolchains/llvm/prebuilt/linux-x86_64/bin"
+          for triple in aarch64-linux-android armv7-linux-androideabi x86_64-linux-android; do
+            case "$triple" in
+              armv7-linux-androideabi) clang_prefix=armv7a-linux-androideabi ;;
+              *) clang_prefix="$triple" ;;
+            esac
+            linker_var="CARGO_TARGET_$(echo "$triple" | tr 'a-z-' 'A-Z_')_LINKER"
+            export "$linker_var=$bin/${clang_prefix}24-clang"
+            ar_var="AR_$(echo "$triple" | tr 'a-z-' 'A-Z_')"
+            export "$ar_var=$bin/llvm-ar"
+            echo "== $triple"
+            cargo build --release --target "$triple" --manifest-path native/tinyasr_kit_native/Cargo.toml
+          done
+          ls -la native/tinyasr_kit_native/target/*/release/libtinyasr_kit_native.so
