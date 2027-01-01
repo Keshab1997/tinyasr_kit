@@ -32,22 +32,40 @@ jobs:
       - name: Install Rust Android targets
         run: rustup target add aarch64-linux-android armv7-linux-androideabi x86_64-linux-android
 
+      - name: Locate Android NDK
+        id: ndk
+        run: |
+          sdk="${ANDROID_SDK_ROOT:-$ANDROID_HOME}"
+          ndk="${ANDROID_NDK_LATEST_HOME:-${ANDROID_NDK_ROOT:-${ANDROID_NDK_HOME:-}}}"
+          if [ -z "${ndk:-}" ] || [ ! -d "$ndk" ]; then
+            ndk=$(ls -d "$sdk"/ndk/* 2>/dev/null | sort -V | tail -1 || true)
+          fi
+          echo "sdk=$sdk"
+          echo "ndk=$ndk"
+          if [ -z "${ndk:-}" ] || [ ! -d "$ndk/toolchains/llvm/prebuilt" ]; then
+            echo "::error::no Android NDK found under $sdk/ndk — set ANDROID_NDK_LATEST_HOME"
+            exit 1
+          fi
+          echo "ndk=$ndk" >> "$GITHUB_OUTPUT"
+
       - name: cargo build per ABI
+        env:
+          NDK: ${{ steps.ndk.outputs.ndk }}
         run: |
           set -euo pipefail
-          ndk="${ANDROID_NDK_LATEST_HOME:-$ANDROID_NDK_ROOT}"
-          echo "NDK: $ndk"
-          bin="$ndk/toolchains/llvm/prebuilt/linux-x86_64/bin"
+          bin="$NDK/toolchains/llvm/prebuilt/linux-x86_64/bin"
+          ls "$bin" | grep -E 'clang$|llvm-ar$' | head
           for triple in aarch64-linux-android armv7-linux-androideabi x86_64-linux-android; do
             case "$triple" in
               armv7-linux-androideabi) clang_prefix=armv7a-linux-androideabi ;;
               *) clang_prefix="$triple" ;;
             esac
-            linker_var="CARGO_TARGET_$(echo "$triple" | tr 'a-z-' 'A-Z_')_LINKER"
-            export "$linker_var=$bin/${clang_prefix}24-clang"
-            ar_var="AR_$(echo "$triple" | tr 'a-z-' 'A-Z_')"
-            export "$ar_var=$bin/llvm-ar"
-            echo "== $triple"
+            var="$(echo "$triple" | tr 'a-z-' 'A-Z_')"
+            clang="$bin/${clang_prefix}24-clang"
+            [ -x "$clang" ] || { echo "::error::missing $clang"; ls "$bin"; exit 1; }
+            export "CARGO_TARGET_${var}_LINKER=$clang"
+            export "AR_${var}=$bin/llvm-ar"
+            echo "== $triple with $clang"
             cargo build --release --target "$triple" --manifest-path native/tinyasr_kit_native/Cargo.toml
           done
           ls -la native/tinyasr_kit_native/target/*/release/libtinyasr_kit_native.so
