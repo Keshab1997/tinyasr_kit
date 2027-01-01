@@ -85,7 +85,11 @@ models.dispose();
 
 `ModelsManifest` implements the `models.json` rules from the upstream INTEGRATION guide: per-code resolution by the highest `version` ≤ `tinyasr_version()`, variant grouping (`uz-Latn` / `uz-Cyrl` → one Uzbek row), and candidate ordering for `tinylid` (enabled keyboards → app → system → country → downloaded). See `example/` in your app for wiring it into a picker.
 
-### Model updates
+## JNI from Kotlin (for Android IMEs / native code)
+
+The plugin's Android library bundles the same `libtinyasr_kit_native.so` plus a ready-made JNI class `com.keshabstudios.tinyasrkit.TinyasrJni` (`object TinyasrJni`) exposing the C API with JVM-friendly types (Long pointers, String, FloatArray, ByteArray) — an InputMethodService can load and drive the recognizer without Flutter. On failure functions return 0 / null; `TinyasrJni.lastError()` gives the reason. `models` pointer ↔ session pointer are separate objects (`nativeLoad` → `nativeSessionNew`).
+
+## Model updates
 
 `ModelManager.manifest()` caches `models.json` for 24 h; `prune(libraryVersion)` deletes files no resolved code uses anymore. Refetch daily / after app updates (`refetchManifest()`), swap models in the background on Wi-Fi.
 

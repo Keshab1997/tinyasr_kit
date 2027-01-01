@@ -168,6 +168,23 @@ class ModelManager {
     return updated;
   }
 
+  /// Returns the on-disk model for [code] if it is downloaded and current,
+  /// otherwise null. Useful for showing download state in settings UIs.
+  Future<DownloadedModel?> statusOf(String code, {required int libraryVersion}) async {
+    final resolved = (await manifest()).resolve(libraryVersion);
+    final entry = resolved[ModelsManifest.normalizeCode(code)];
+    if (entry == null) return null;
+    final state = await _readState();
+    final current = state[entry.model];
+    if (current == null ||
+        current.url != entry.model ||
+        current.version > libraryVersion ||
+        !await File(current.path).exists()) {
+      return null;
+    }
+    return current;
+  }
+
   /// Helper for speech models: resolves [code], ensures the silero-vad helper too,
   /// and returns (speechModel, vadModel). Call tinyasr_load_file with both.
   Future<({DownloadedModel speech, DownloadedModel vad})> ensureSpeech(
